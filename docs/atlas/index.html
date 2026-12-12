@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HIKARU Ecosystem Atlas — Inventory & Owner TODO</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#2d3748;
+    --text:#e6edf3; --muted:#8b949e; --dim:#6e7681;
+    --accent:#58c4dd; --core:#58c4dd; --sup:#7ee2b8; --exp:#e3b341; --arch:#8b949e; --unk:#d2a8ff;
+    --crit:#f85149; --high:#e3b341; --med:#d29922; --low:#7ee2b8; --none:#6e7681;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.5}
+  code,.mono{font-family:'Cascadia Code','Fira Code',Consolas,monospace}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  header{padding:24px 28px 16px;border-bottom:1px solid var(--border);background:var(--panel)}
+  header h1{font-size:22px;font-weight:600;letter-spacing:.5px}
+  header h1 span{color:var(--accent)}
+  header .meta{color:var(--muted);font-size:12px;margin-top:4px}
+  .stats{display:flex;gap:24px;margin-top:14px;flex-wrap:wrap}
+  .stat{min-width:90px}
+  .stat b{font-size:20px;display:block}
+  .stat span{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.8px}
+  nav{display:flex;gap:2px;padding:0 28px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+  nav button{background:none;border:none;color:var(--muted);padding:12px 18px;font-size:13px;cursor:pointer;border-bottom:2px solid transparent;letter-spacing:.5px;text-transform:uppercase;font-weight:600}
+  nav button.active{color:var(--text);border-bottom-color:var(--accent)}
+  nav button:hover{color:var(--text)}
+  main{padding:22px 28px;max-width:1400px;margin:0 auto}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+  .toolbar input,.toolbar select{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:6px;font-size:13px}
+  .toolbar input{min-width:260px}
+  .chip{background:var(--panel2);border:1px solid var(--border);color:var(--muted);padding:5px 12px;border-radius:16px;cursor:pointer;font-size:12px}
+  .chip.active{border-color:var(--accent);color:var(--text)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px 16px;cursor:pointer;transition:border-color .12s}
+  .card:hover{border-color:var(--accent)}
+  .card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .card h3{font-size:13.5px;font-weight:600}
+  .card .sub{color:var(--muted);font-size:12px;margin-top:3px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;white-space:nowrap}
+  .b-CORE{background:rgba(88,196,221,.15);color:var(--core)}
+  .b-SUPPORTED{background:rgba(126,226,184,.15);color:var(--sup)}
+  .b-EXPERIMENTAL{background:rgba(227,179,65,.15);color:var(--exp)}
+  .b-ARCHIVED{background:rgba(139,148,158,.15);color:var(--arch)}
+  .b-UNKNOWN{background:rgba(210,168,255,.15);color:var(--unk)}
+  .b-VERIFIED{background:rgba(126,226,184,.15);color:var(--sup)}
+  .b-HIGH_CONFIDENCE{background:rgba(88,196,221,.15);color:var(--core)}
+  .b-INFERRED{background:rgba(227,179,65,.15);color:var(--exp)}
+  .b-Critical{background:rgba(248,81,73,.18);color:var(--crit)}
+  .b-High{background:rgba(227,179,65,.15);color:var(--high)}
+  .b-Medium{background:rgba(210,153,34,.15);color:var(--med)}
+  .b-Low{background:rgba(126,226,184,.12);color:var(--low)}
+  .b-None{background:rgba(110,118,129,.15);color:var(--none)}
+  .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  /* detail overlay */
+  #overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:50}
+  #detail{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--panel);border-left:1px solid var(--border);z-index:51;overflow-y:auto;padding:24px;display:none}
+  #detail h2{font-size:17px;margin-bottom:4px}
+  #detail .close{position:absolute;top:14px;right:16px;background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer}
+  #detail .close:hover{color:var(--text)}
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:13px;margin-top:16px}
+  .kv dt{color:var(--muted)}
+  .kv dd{word-break:break-word}
+  /* architecture */
+  .arch{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  .layer{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:16px}
+  .layer h4{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:10px}
+  .layer h4 em{color:var(--dim);font-style:normal}
+  .node{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px 10px;margin-bottom:6px;cursor:pointer;font-size:12.5px}
+  .node:hover{border-color:var(--accent)}
+  .node small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+  .node .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+  /* security */
+  .incident{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--crit);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+  .incident h3{font-size:14px}
+  .incident p{color:var(--muted);font-size:13px;margin-top:6px}
+  .controls-box{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--low);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+  .controls-box h3{font-size:14px}
+  .controls-box p{color:var(--muted);font-size:13px;margin-top:6px}
+  /* todo */
+  .todo-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .progress{background:var(--panel2);border:1px solid var(--border);border-radius:6px;height:10px;flex:1;min-width:180px;max-width:420px}
+  .progress > div{background:var(--sup);height:100%;border-radius:5px;transition:width .2s}
+  .todo-item{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start}
+  .todo-item input[type=checkbox]{margin-top:3px;width:16px;height:16px;accent-color:var(--sup);cursor:pointer;flex-shrink:0}
+  .todo-item.done{opacity:.45}
+  .todo-item.done .t-title{text-decoration:line-through}
+  .t-title{font-size:13.5px;font-weight:600}
+  .t-body{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .t-due{color:var(--high);font-size:12px;margin-top:3px}
+  .prio{font-size:10.5px;font-weight:700;letter-spacing:.5px;padding:2px 7px;border-radius:4px;text-transform:uppercase}
+  .p-P0{background:rgba(248,81,73,.18);color:var(--crit)}
+  .p-P1{background:rgba(227,179,65,.15);color:var(--high)}
+  .p-P2{background:rgba(88,196,221,.15);color:var(--core)}
+  footer{color:var(--dim);font-size:11.5px;padding:20px 28px;border-top:1px solid var(--border);margin-top:30px}
+  .count-note{color:var(--muted);font-size:12px;margin-bottom:10px}
+  .warn-strip{background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.4);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13px}
+  .warn-strip b{color:var(--crit)}
+</style>
+</head>
+<body>
+<header>
+  <h1>HIKARU <span>ECOSYSTEM ATLAS</span> — Inventory &amp; Owner Console</h1>
+  <div class="meta">Audit basis: Google Drive decks · Gmail transactional/security telemetry · archived technical syntheses · 66 assets · Audit date 2026-12-12 (CET) · Operator: Sasha Smith (brandenburg8.09@gmail.com / sashasmith-syber@hikaruforge.dev)</div>
+  <div class="stats" id="stats"></div>
+</header>
+<nav>
+  <button class="active" data-view="atlas">Atlas</button>
+  <button data-view="arch">Architecture</button>
+  <button data-view="sec">Security Surface</button>
+  <button data-view="todo">Owner TODO</button>
+</nav>
+<main id="main"></main>
+<footer>
+  Evidence-only inventory: statuses are audited states, not live runtime guarantees. Missing information is marked REQUIRES_VERIFICATION. Confidence: VERIFIED / HIGH_CONFIDENCE / INFERRED / UNKNOWN.
+  Generated for owner review — no asset has been modified by this audit.
+</footer>
+
+<div id="overlay"></div>
+<div id="detail"></div>
+
+<script>
+const ASSETS = [
+ {id:1,name:"HIKARU-AI (sashasmith-syber/HIKARU-AI)",type:"Application",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"React 19 / TS / Vite 6 SPA + Node service boundary",repo:"github.com/sashasmith-syber/HIKARU-AI",cloud:"Vercel · Cloudflare · Supabase",domain:"hikaruai.pages.dev (+ CF Worker)",db:"Supabase PG (naxrrgfzctdyvxaigsza)",ai:"Gemini · Claude 4.5 · Perplexity Sonar",auth:"3-tier API key gate; JWT/Supabase (verify merge)",sec:"Critical",rev:"High",strat:"Critical",notes:"Flagship. Branch consolidation PRs #28–#34; historical browser-side Gemini key flagged (PR #31); CF Worker build failing since 2026-11-21."},
+ {id:2,name:"Hikaru_AI-DNA-Matrix-injection",type:"Application",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Node (tsx :3000) + React/Vite + broken legacy main.py",repo:"github.com/sashasmith-syber/Hikaru_AI-DNA-Matrix-injection",cloud:"Vercel · Firebase/GCP",domain:"hikaruaidnamatrixinjection.vercel.app",db:"Firestore + Cloud SQL (hikaru-ai-7d31e-instance)",ai:"Gemini (Claude: REQUIRES_VERIFICATION)",auth:"Firebase Auth (Google Sign-In)",sec:"High",rev:"High",strat:"High",notes:"7-Strand DNA Matrix. Vercel Ready (2026-11-20). Linear HIK-18: public confidential assets + dead backend symlink."},
+ {id:3,name:"hikaru-terminal",type:"Application",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"React SPA + Supabase Edge Functions (Deno)",repo:"github.com/sashasmith-syber/hikaru-terminal",cloud:"Vercel · Supabase",domain:"hikaru-terminal-*.vercel.app",db:"Supabase PG (user_roles, security_logs)",ai:"Claude 4.5 (SSE /hikaru-chat)",auth:"Supabase Auth + RBAC",sec:"High",rev:"High",strat:"High",notes:"Operator terminal UI. PR #8: SECURITY DEFINER has_role hole + .env committed to history (key rotation REQUIRES_VERIFICATION)."},
+ {id:4,name:"hikaru-core",type:"Application",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"TS / Node (REQUIRES_VERIFICATION)",repo:"github.com/sashasmith-syber/hikaru-core",cloud:"REQUIRES_VERIFICATION",domain:"—",db:"—",ai:"—",auth:"—",sec:"Medium",rev:"Medium",strat:"High",notes:"Real-time data + deep-linking module; production-hardening PRs #1/#6 (Feb 2026)."},
+ {id:5,name:"HIKARU_AI_Local. (monorepo)",type:"Application",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Next.js payments · React/AntD dashboard · Supabase Functions",repo:"github.com/sashasmith-syber/HIKARU_AI_Local.",cloud:"Vercel · Supabase",domain:"hikaru-security-dashboard-*.vercel.app",db:"Supabase PG (orders, payment_orders, stripe_webhook_events)",ai:"—",auth:"HIKARU_OPERATOR_TOKEN (unverified) · RLS",sec:"Critical",rev:"High",strat:"High",notes:"Monetization spine. 28 open Aikido issues (3 critical, 2 exposed secrets). Bugbot: unauthenticated POST /api/payouts can drain Stripe."},
+ {id:6,name:"AIT-PROfessor",type:"Application",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"React/Vite + server/index.mjs + Linux desktop wrapper",repo:"github.com/sashasmith-syber/AIT-PROfessor",cloud:"Vercel (hikaru-server) · CF Workers",domain:"ait-professor.hikaru-ai-ssmith-com.workers.dev",db:"REQUIRES_VERIFICATION",ai:"Gemini (server-side proxy)",auth:"Cloudflare Access OTP",sec:"Medium",rev:"Medium",strat:"Medium",notes:"Education vertical. PR #19 merge repair failing both Vercel and CF builds (2026-11-17)."},
+ {id:7,name:"ONPU AI K2 Studio (kimia-core)",type:"Application",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Python 3.12 Flask/FastAPI :5000 + Tauri v2 + Chrome Ext",repo:"Local Git: ONPU_AI_K2_Studio (remote REQUIRES_VERIFICATION)",cloud:"Local GPU + Supabase sync",domain:"localhost:5000",db:"SQLite (jobs.sqlite, security.db) + Supabase",ai:"MusicGen · YuE 7B/1B · Kimi K2.5",auth:"Curve25519 handshake + JWT + IP auto-block + ADMIN_SECRET",sec:"Medium",rev:"High",strat:"High",notes:"HIKARU Sound studio. SoundBlueprint 11D DNA. Hardened subprocess isolation; replay-attack nonce validation is the known gap."},
+ {id:8,name:"-Guardian-Gemini-3-Flash-Preview (+3 SmithSolution dupes)",type:"Application",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith / SmithSolution",runtime:"React / Vite 8 / Tailwind 4",repo:"github.com/sashasmith-syber/-Guardian-Gemini-3-Flash-Preview (+3 forks)",cloud:"Vercel · CF Workers",domain:"guardian-gemini-3-flash-preview-*.vercel.app",db:"REQUIRES_VERIFICATION",ai:"Gemini 3 Flash Preview",auth:"REQUIRES_VERIFICATION",sec:"Medium",rev:"Low",strat:"Medium",notes:"4 duplicated repos incl. a malformed URL-named one. Failing Codacy/Datadog/Vercel builds; high CI noise. Decommission candidate (dupes)."},
+ {id:9,name:"kali-gpt",type:"Application",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"React/Vite (Net-Reaper) + Electron 33 (desktop-defender)",repo:"github.com/sashasmith-syber/kali-gpt",cloud:"GitHub Actions / Pages",domain:"—",db:"—",ai:"Claude (Net-Reaper) · OpenAI (inferred)",auth:"—",sec:"High",rev:"Medium",strat:"Medium",notes:"Security R&D. Malformed package-lock blocks 32+ Dependabot updates; daily Security Hardening Pipeline failing since Jul 2026."},
+ {id:10,name:"LEX-AI",type:"Application",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Web app + server-side Gemini proxy",repo:"github.com/sashasmith-syber/LEX-AI",cloud:"REQUIRES_VERIFICATION",domain:"—",db:"—",ai:"Gemini",auth:"—",sec:"Low",rev:"Medium",strat:"Medium",notes:"Legal/compliance vertical; hardened proxy in PRs #2/#3 (Oct 2026)."},
+ {id:11,name:"MPC-ATLAS-AI",type:"Application",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Node.js Webpack/Vite + Jekyll docs",repo:"github.com/sashasmith-syber/MPC-ATLAS-AI",cloud:"REQUIRES_VERIFICATION",domain:"—",db:"—",ai:"—",auth:"—",sec:"High",rev:"Low",strat:"Low",notes:"Open critical Vite CVE flagged by Aikido (2026-11-19); CI builds cancelled/failing on main."},
+ {id:12,name:"AI-CODER-STUDIO",type:"Application",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Electron desktop + Node/Web",repo:"github.com/sashasmith-syber/AI-CODER-STUDIO",cloud:"Local desktop",domain:"N/A",db:"—",ai:"—",auth:"—",sec:"Medium",rev:"Medium",strat:"Medium",notes:"Overlaps functionally with HIKARU-AI and hikaru-terminal."},
+ {id:13,name:"Guardian-mobile",type:"Application",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Node 22 / Webpack",repo:"github.com/sashasmith-syber/Guardian-mobile",cloud:"Vercel (guardian_mobile)",domain:"guardian-mobile-*.vercel.app",db:"—",ai:"—",auth:"—",sec:"Low",rev:"Medium",strat:"Medium",notes:"Build failing (a882d2a, 2026-10-25); React Native conversion via LetsDeployIt/RapidNative engaged 2026-12-07."},
+ {id:14,name:"HIKARU-AI-v3.6_PROTOS-1 + hikaru-ai-v36 (SmithSolution)",type:"Application",status:"ARCHIVED",conf:"VERIFIED",owner:"Sasha Smith (SmithSolution)",runtime:"React/Vite (v3.6 Gemini baseline)",repo:"github.com/SmithSolution/HIKARU-AI-v3.6_PROTOS-1 (+hikaru-ai-v36)",cloud:"Vercel · CF Workers",domain:"hikaru-v36-preview…workers.dev · spideragent-ssmith.org (misconfigured)",db:"—",ai:"Gemini (v3.6)",auth:"Cloudflare Access OTP",sec:"High",rev:"Low",strat:"Low",notes:"Superseded by v4/v5. SmithSolution Enterprise trial expired 2026-12-09. Decommission candidate."},
+ {id:15,name:"hikaru-insignia-generator + AIT-Wallpaper-Generator",type:"Application",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Node/JS utilities",repo:"github.com/sashasmith-syber/hikaru-insignia-generator · AIT-Wallpaper-Generator",cloud:"REQUIRES_VERIFICATION",domain:"—",db:"None (inferred)",ai:"Image gen (REQUIRES_VERIFICATION)",auth:"None (inferred)",sec:"Low",rev:"Low",strat:"Low",notes:"Brand-asset utilities; insignia CI unit tests failing (2026-10-17)."},
+ {id:16,name:"Hikaru Visualizer V1 (HIKARU PRIME V2 Visualist)",type:"Application",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith (SSmith25)",runtime:"Browser React + Web Audio API 4096-pt FFT",repo:"Producer.ai space f4ed3e22-…",cloud:"Producer.ai",domain:"producer.ai/session/b9a93c2f-…",db:"None",ai:"Producer AI (ChatGPT-4o Turbo)",auth:"Producer AI account (Free)",sec:"Low",rev:"Low",strat:"Low",notes:"Audio-reactive visualizer for HIKARU Sound; extracted from SSMITH_AUDIO export (2026-12-10)."},
+ {id:17,name:"Aux repos: EXTRACTOR-1.0, paperclip-plugin-company-wizard, reimagined-parakeet, workflow-c-fixed, first1, kimi-moonshot",type:"Research Project",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Mixed Node 22 / TS / Pake / Codespaces",repo:"github.com/sashasmith-syber/*",cloud:"GitHub Actions / Codespaces",domain:"N/A",db:"N/A",ai:"Kimi · Google AI Studio",auth:"GitHub PAT / GITHUB_TOKEN",sec:"Medium",rev:"Low",strat:"Low",notes:"Archival pool: reimagined-parakeet daily failing security cron; first1 over-broad workflow perms (6 Aikido SAST PRs)."},
+ {id:18,name:"AEON Framework (aeon-sashasmith-syber)",type:"Agent",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Node/TS agent framework + Next.js dashboard",repo:"github.com/sashasmith-syber/aeon-sashasmith-syber",cloud:"Vercel · GitHub Actions",domain:"dashboard-*-sasha-smiths-projects.vercel.app",db:"REQUIRES_VERIFICATION",ai:"Claude (aeon_api_key) · Kimi · Pi",auth:"API keys (expired 2026-11-29)",sec:"Medium",rev:"Medium",strat:"Medium",notes:"Automation engines intentionally severed (PR #26, 2026-11-04) to stop cron churn; 5 failing CI checks on main."},
+ {id:19,name:"Spider Entity (async-spider + nexus_spider_agent)",type:"Worker",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Python 3.10/3.11 async crawler, Docker/systemd",repo:"github.com/sashasmith-syber/async-spider · nexus_spider_agent",cloud:"Self-hosted Docker",domain:"spideragent-ssmith.org",db:"Local hybrid VCS (Git+SQLite+Zstd), link graph",ai:"Feeds HIKARU RAG (Claude/Gemini)",auth:"Robots.txt compliance + same-domain redirect filter",sec:"Medium",rev:"Medium",strat:"High",notes:"'The Senses' of PROTOS-1. Two overlapping repos. compose/check failing (2026-11-13)."},
+ {id:20,name:"vercel-security-agent",type:"Agent",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Vercel serverless/cron (Next.js)",repo:"github.com/sashasmith-syber/vercel-security-agent",cloud:"Vercel (prj_YGaCzr…)",domain:"—",db:"—",ai:"—",auth:"Vercel read-only integration",sec:"Low",rev:"Low",strat:"Medium",notes:"Non-operational: all deployments failed 2026-11-19/20."},
+ {id:21,name:"sasha-smiths-projects-agent",type:"Agent",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Next.js 16.4.6",repo:"github.com/sashasmith-syber/sasha-smiths-projects-agent",cloud:"Vercel (prj_B8QNg…)",domain:"sasha-smiths-projects-agent-*.vercel.app",db:"—",ai:"—",auth:"—",sec:"Low",rev:"Low",strat:"Low",notes:"Patched Next.js GHSA-2464-fhr4-w9xw (PR #1, 2026-11-27)."},
+ {id:22,name:"Comet Extension (Passive Neural Link)",type:"Worker",status:"SUPPORTED",conf:"HIGH_CONFIDENCE",owner:"Sasha Smith",runtime:"Browser extension (Chrome/Comet)",repo:"Local (dedicated repo REQUIRES_VERIFICATION)",cloud:"Local-first",domain:"localhost:8081 (Hybrid VCS)",db:"Local Hybrid VCS (SQLite+Git+Vault)",ai:"Perplexity Enterprise Pro",auth:"Local MCP/connectors (reported denied in ticket 01M70DJ…)",sec:"Medium",rev:"Medium",strat:"High",notes:"'Passive Neural Link' institutional memory capture; hardened via Perplexity Computer task (2026-11-15)."},
+ {id:23,name:"K2-LocalAgent-v1.0",type:"Agent",status:"EXPERIMENTAL",conf:"INFERRED",owner:"Sasha Smith",runtime:"Local desktop agent (REQUIRES_VERIFICATION)",repo:"Local directory (no remote found)",cloud:"Local",domain:"N/A",db:"Local SQLite (inferred)",ai:"Kimi K2/K2.5 (inferred)",auth:"REQUIRES_VERIFICATION",sec:"REQUIRES_VERIFICATION",rev:"Low",strat:"Medium",notes:"Seen only in workstation directory listing of PROTOS-1 PDF."},
+ {id:24,name:"Cloudflare Account (hikaru.ai-ssmith.com / 1ee4dd11…)",type:"Infrastructure",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Edge network, Registrar, Workers, Pages, R2, KV, DO",repo:"N/A (control plane)",cloud:"Cloudflare",domain:"hikaru-ai-ssmith-com.workers.dev",db:"KV (RATE_LIMIT_BUCKET) · DO · R2 · Analytics Engine",ai:"—",auth:"Email+2FA; 4 API tokens revoked + password reset forced 2026-12-08",sec:"Critical",rev:"—",strat:"Critical",notes:"Pipedream breach fallout. $5/mo Workers Paid. spideragent-ssmith.org auto-renew failing (billing)."},
+ {id:25,name:"CF Worker: hikaru-ai",type:"Cloudflare Worker",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Cloudflare Workers",repo:"github.com/sashasmith-syber/HIKARU-AI",cloud:"Cloudflare",domain:"*.hikaru-ai-ssmith-com.workers.dev",db:"REQUIRES_VERIFICATION",ai:"Gemini/Claude (verify)",auth:"CF Access (inferred)",sec:"Medium",rev:"High",strat:"High",notes:"Build failing on PRs #31/#33/#34 (e987a5fe, 2026-11-21). Needs Wrangler config fix."},
+ {id:26,name:"CF Worker: hikaru-security-monitor",type:"Cloudflare Worker",status:"SUPPORTED",conf:"HIGH_CONFIDENCE",owner:"Sasha Smith",runtime:"Scheduled Worker (*/5 cron) + Durable Object",repo:"REQUIRES_VERIFICATION (documented in maintenance doc)",cloud:"Cloudflare",domain:"hikaru-security-monitor.*.workers.dev",db:"Supabase dxtzebgibxrzyuvvimrn (PAUSED) · KV · Analytics Engine",ai:"None (heuristic GUARDIAN_STRATEGIST_SECURITY_v1.0)",auth:"Bearer SUPABASE_KEY on /trigger",sec:"High",rev:"Low",strat:"High",notes:"5-min autonomous SOC. Depends on paused Supabase project; live state after token revocations REQUIRES_VERIFICATION."},
+ {id:27,name:"CF Worker: hikaru-v36-preview",type:"Cloudflare Worker",status:"ARCHIVED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Cloudflare Workers",repo:"SmithSolution/HIKARU-AI-v3.6_PROTOS-1 (inferred)",cloud:"Cloudflare",domain:"hikaru-v36-preview…workers.dev",db:"—",ai:"Gemini (inferred)",auth:"CF Access OTP",sec:"Low",rev:"—",strat:"Low",notes:"Legacy v3.6 preview; last OTP login 2026-11-06. Safe decommission candidate."},
+ {id:28,name:"CF Worker: ait-professorb (ait-professor)",type:"Cloudflare Worker",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"CF Workers (--assets=./dist)",repo:"github.com/sashasmith-syber/AIT-PROfessor",cloud:"Cloudflare",domain:"ait-professor.hikaru-ai-ssmith-com.workers.dev",db:"—",ai:"Gemini",auth:"CF Access OTP",sec:"Low",rev:"Medium",strat:"Medium",notes:"Build succeeded PR #18, failed PR #19 (2026-11-17)."},
+ {id:29,name:"CF Pages: hikaruai",type:"Cloudflare Pages",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"CF Pages static/edge",repo:"github.com/sashasmith-syber/HIKARU-AI",cloud:"Cloudflare",domain:"hikaruai.pages.dev",db:"Supabase naxrrgfzctdyvxaigsza",ai:"Gemini/Claude",auth:"CF Access OTP on previews",sec:"Low",rev:"High",strat:"High",notes:"Overlaps with Vercel hosting of HIKARU-AI."},
+ {id:30,name:"CF Pages: codex-prime-panzershell",type:"Cloudflare Pages",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"CF Pages",repo:"REQUIRES_VERIFICATION",cloud:"Cloudflare",domain:"codex-prime-panzershell.pages.dev",db:"—",ai:"—",auth:"CF Access OTP",sec:"Low",rev:"—",strat:"Low",notes:"Dormant since Mar 2026. Decommission candidate."},
+ {id:31,name:"Cloudflare Zero Trust / Access (hikaruai.cloudflareaccess.com)",type:"Security Layer",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Zero Trust identity proxy + WAF",repo:"N/A (managed service)",cloud:"Cloudflare",domain:"hikaruai.cloudflareaccess.com",db:"N/A",ai:"—",auth:"Email OTP",sec:"Critical",rev:"—",strat:"Critical",notes:"Gates all .workers.dev / .pages.dev previews. Perplexity connector expired 2026-11-28."},
+ {id:32,name:"Vercel: hikaru-terminal (prj_4mHl2…)",type:"Vercel Project",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Vercel static/edge",repo:"github.com/sashasmith-syber/hikaru-terminal",cloud:"Vercel (HIKARU AI team)",domain:"hikaru-terminal-*-hikaru-ai.vercel.app",db:"Supabase",ai:"Claude / Edge Functions",auth:"Vercel 2FA+passkey",sec:"Medium",rev:"High",strat:"High",notes:"npm audit predeploy gate added PR #15 (2026-03-23)."},
+ {id:33,name:"Vercel: hikaru_ai_dna_matrix_injection (prj_mmZc7…)",type:"Vercel Project",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Vercel serverless + edge + static",repo:"github.com/sashasmith-syber/Hikaru_AI-DNA-Matrix-injection",cloud:"Vercel",domain:"hikaruaidnamatrixinjection.vercel.app",db:"Firebase Firestore / Cloud SQL",ai:"Gemini / Claude",auth:"Firebase Auth",sec:"Medium",rev:"High",strat:"High",notes:"Confirmed Ready in production and preview (2026-11-20)."},
+ {id:34,name:"Vercel: hikaru-security-dashboard (prj_mtMEa…)",type:"Vercel Project",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Vercel web + Security Gate API",repo:"github.com/sashasmith-syber/HIKARU_AI_Local.",cloud:"Vercel",domain:"hikaru-security-dashboard-*.vercel.app",db:"Supabase (inferred)",ai:"—",auth:"Dashboard auth + CORS",sec:"Medium",rev:"Medium",strat:"High",notes:"Security Gate console; Ready on PRs #2/#4/#5 (2026-10-31)."},
+ {id:35,name:"Vercel: hikaru-server (prj_lEOo9…)",type:"Vercel Project",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Vercel Node serverless",repo:"github.com/sashasmith-syber/AIT-PROfessor",cloud:"Vercel",domain:"REQUIRES_VERIFICATION",db:"—",ai:"Gemini",auth:"—",sec:"Low",rev:"Medium",strat:"Medium",notes:"All deployments failing 2026-10-14 → 11-17."},
+ {id:36,name:"Vercel: hikaru-ai-v3-6-protos-1",type:"Vercel Project",status:"ARCHIVED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Vercel static/serverless",repo:"SmithSolution/HIKARU-AI-v3.6_PROTOS-1 (inferred)",cloud:"Vercel",domain:"spideragent-ssmith.org + www (MISCONFIGURED)",db:"—",ai:"Gemini",auth:"—",sec:"High",rev:"—",strat:"Low",notes:"Dangling custom-domain bindings risk takeover if DNS drifts. Remove domains + archive."},
+ {id:37,name:"Vercel secondary portfolio (9 projects)",type:"Vercel Project",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Vercel static / Next.js / edge",repo:"Guardian-Gemini, Guardian-mobile, vercel-security-agent, projects-agent, aeon, AIT-PROfessor, black-sun-*",cloud:"Vercel",domain:"*.vercel.app",db:"mixed",ai:"mixed",auth:"Vercel team auth",sec:"Medium",rev:"Low",strat:"Low",notes:"black-sun-0-0-2-vsix(+n7pu) & v0-stripe-edge-function failing continuously — decommission candidates. Dormant AI Gateway key fired usage alert 2026-11-20."},
+ {id:38,name:"Supabase: naxrrgfzctdyvxaigsza (HIKARU-AI primary)",type:"Supabase Project",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Managed Supabase (PG, GoTrue, PostgREST, Edge)",repo:"linked to sashasmith-syber/HIKARU-AI",cloud:"Supabase",domain:"naxrrgfzctdyvxaigsza.supabase.co",db:"PostgreSQL",ai:"—",auth:"Supabase JWT + RLS",sec:"High",rev:"High",strat:"Critical",notes:"3-tier rate limiting + profiles. PR #29: PR #13 fails open on rate-limit DB errors. Runtime pause state REQUIRES_VERIFICATION."},
+ {id:39,name:"Supabase: HIKARU AI v5.0 (llwltpotpsxfdpbokvda)",type:"Supabase Project",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Managed Supabase Free — PAUSED 2026-11-27",repo:"REQUIRES_VERIFICATION",cloud:"Supabase (AIT org)",domain:"llwltpotpsxfdpbokvda.supabase.co",db:"PostgreSQL",ai:"—",auth:"Supabase Auth / RLS",sec:"Low",rev:"High",strat:"High",notes:"v5.0 data foundation. Unpause deadline ~2027-02-25 or data deletion."},
+ {id:40,name:"Supabase: sashasmith-syber's Project (dxtzebgibxrzyuvvimrn)",type:"Supabase Project",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Managed Supabase Free — PAUSED 2026-10-21",repo:"referenced by hikaru-security-monitor",cloud:"Supabase",domain:"dxtzebgibxrzyuvvimrn.supabase.co",db:"PG: security_events, auth_logs, request_logs, security_metrics_5min…",ai:"—",auth:"SUPABASE_KEY",sec:"Medium",rev:"Low",strat:"Medium",notes:"Pausing breaks hikaru-security-monitor. 90-day unpause window ends ~2027-01-19."},
+ {id:41,name:"Supabase: rork-* (cgtfvngjrbnjjdfiunpn) + vercel_icfg org",type:"Supabase Project",status:"ARCHIVED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"PAUSED (rork 2026-11-27; org paused 2026-05-28)",repo:"Rork OAuth app",cloud:"Supabase",domain:"cgtfvngjrbnjjdfiunpn.supabase.co",db:"PostgreSQL",ai:"Rork",auth:"Supabase OAuth",sec:"Medium",rev:"—",strat:"Low",notes:"vercel_icfg org paused for unpaid $25 invoice OGJAMV-00007. Consolidate 3+ Supabase orgs."},
+ {id:42,name:"GCP/Firebase: HIKARU-AI-v4-0 (123560035601)",type:"Infrastructure",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith (sashasmith-syber@hikaruforge.dev)",runtime:"GCP/Firebase Blaze (upgraded 2026-12-05)",repo:"REQUIRES_VERIFICATION",cloud:"Google Cloud / Firebase",domain:"hikaru-ai-v4-0.firebaseapp.com (inferred)",db:"REQUIRES_VERIFICATION",ai:"Gemini API (spend capped 407.80 PLN/mo)",auth:"GCP IAM / Workspace",sec:"Medium",rev:"High",strat:"High",notes:"Gemini key inactive 50+ days before cap. Essential Contacts update required (2026-12-08). Verify vs hikaru-ai-7d31e for unification."},
+ {id:43,name:"GCP/Firebase: HIKARU AI (hikaru-ai-7d31e)",type:"Infrastructure",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Firebase Blaze (upgraded 2026-11-05)",repo:"Hikaru_AI-DNA-Matrix-injection (HIGH_CONFIDENCE)",cloud:"Google Cloud / Firebase",domain:"hikaru-ai-7d31e.firebaseapp.com",db:"Cloud SQL (hikaru-ai-7d31e-instance) + Firestore",ai:"Gemini",auth:"Google OAuth Sign-In (verified logins)",sec:"Medium",rev:"High",strat:"High",notes:"Cloud SQL 90-day free trial ends 2027-01-31 → paid Blaze billing."},
+ {id:44,name:"GCP/Firebase: AIT Probuilder + Firebase app",type:"Infrastructure",status:"EXPERIMENTAL",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Firebase Blaze (upgraded Nov 2026)",repo:"REQUIRES_VERIFICATION",cloud:"Google Cloud / Firebase",domain:"ait-probuilder.firebaseapp.com (inferred)",db:"Cloud SQL (instance archived, slated for deletion Sep 2026)",ai:"—",auth:"—",sec:"Medium",rev:"Low",strat:"Low",notes:"Unmonitored Blaze projects on live billing = cost/abuse surface. Audit resources."},
+ {id:45,name:"Azure Subscription 1 (759eb5d2-…)",type:"Azure Resource",status:"ARCHIVED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Deleted 2026-12-09 (trial expired)",repo:"N/A",cloud:"Microsoft Azure",domain:"N/A",db:"Deleted",ai:"—",auth:"Entra ID",sec:"Low",rev:"—",strat:"—",notes:"Confirmed deleted with all data via termination notice."},
+ {id:46,name:"Azure Subscription (501d763a-…) + Entra Default Directory",type:"Azure Resource",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Pay-As-You-Go (provisioned 2026-12-08)",repo:"N/A",cloud:"Microsoft Azure",domain:"Entra Default Directory",db:"REQUIRES_VERIFICATION",ai:"REQUIRES_VERIFICATION",auth:"Entra ID / 2FA (password rotated 2026-12-12)",sec:"High",rev:"—",strat:"Medium",notes:"MS Security alerts 2026-12-12: single Global Admin; user consent to untrusted OAuth apps allowed. SMS auth retires 2027-02-01."},
+ {id:47,name:"hikaru-security-tables",type:"Database",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"PG / Supabase schema + migrations",repo:"github.com/sashasmith-syber/hikaru-security-tables",cloud:"Supabase",domain:"N/A",db:"PostgreSQL",ai:"—",auth:"RLS + engagement rules",sec:"High",rev:"—",strat:"High",notes:"Canonical security control-plane schema (PR #1, 2026-10-15)."},
+ {id:48,name:"Hybrid VCS + supabase-grafana",type:"Database",status:"SUPPORTED",conf:"HIGH_CONFIDENCE",owner:"Sasha Smith",runtime:"Local Git+SQLite+Zstd Merkle store (:8081) · Docker Prometheus/Grafana (:8000)",repo:"Local (remote REQUIRES_VERIFICATION)",cloud:"Local-first (+ S3/Vault cold in spec)",domain:"localhost:8081 / :8000",db:"SQLite · PG warm · Redis hot (spec) · S3 cold (spec)",ai:"Feeds HIKARU RAG",auth:"SUPABASE_SERVICE_ROLE_KEY in Docker env; Kyber1024+KMS in spec",sec:"Medium",rev:"Medium",strat:"High",notes:"'The Memory' layer of PROTOS-1. Grafana scrapes Supabase privileged metrics only; not yet wired to :8081. Live AWS KMS REQUIRES_VERIFICATION."},
+ {id:49,name:"Cloudflare R2 + Workers KV (RATE_LIMIT_BUCKET)",type:"Database",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"CF edge storage",repo:"bound via wrangler.jsonc",cloud:"Cloudflare",domain:"N/A",db:"KV + S3-compatible R2",ai:"—",auth:"Worker bindings / API tokens",sec:"Low",rev:"—",strat:"Medium",notes:"R2 Standard price rising to $0.0185/GB-mo in 2027."},
+ {id:50,name:"hikaruforge.dev",type:"Domain",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"CF Registrar + Google Workspace + Slack SSO",repo:"N/A",cloud:"Cloudflare · Google Workspace",domain:"hikaruforge.dev",db:"N/A",ai:"Workspace Gemini",auth:"Workspace admin (auto-renew ON, expires 2027-11-08)",sec:"Critical",rev:"High",strat:"Critical",notes:"Primary identity domain. 11+ Google account-recovery events Dec 7–10, 2026 on its super-admin — hardware MFA urgent."},
+ {id:51,name:"spideragent-ssmith.org",type:"Domain",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"CF Registrar & DNS",repo:"linked to Vercel v3-6-protos-1 + security-monitor",cloud:"Cloudflare",domain:"spideragent-ssmith.org",db:"N/A",ai:"—",auth:"CF Registrar",sec:"High",rev:"Low",strat:"Medium",notes:"Auto-renew FAILED Dec 7 & Dec 12. Expires 2027-01-06. Renew manually or tear down Vercel bindings to prevent takeover."},
+ {id:52,name:"ai-ssmith.com / hikaru.ai-ssmith.com",type:"Domain",status:"SUPPORTED",conf:"HIGH_CONFIDENCE",owner:"Sasha Smith",runtime:"CF account name + Workers namespace",repo:"N/A",cloud:"Cloudflare",domain:"hikaru.ai-ssmith.com · *.hikaru-ai-ssmith-com.workers.dev",db:"N/A",ai:"—",auth:"CF account",sec:"Medium",rev:"Low",strat:"High",notes:"Root ai-ssmith.com registration status REQUIRES_VERIFICATION (absent from renewal notices)."},
+ {id:53,name:"hikaru-terminal.dev & api.hikaru.ai",type:"Domain",status:"UNKNOWN",conf:"INFERRED",owner:"REQUIRES_VERIFICATION",runtime:"Referenced in git config & v4 spec (wss://api.hikaru.ai)",repo:"hikaru-terminal · Matrix spec",cloud:"REQUIRES_VERIFICATION",domain:"—",db:"N/A",ai:"—",auth:"N/A",sec:"Medium",rev:"Medium",strat:"Medium",notes:"If unregistered while referenced in code/specs, susceptible to external registration. Verify or scrub."},
+ {id:54,name:"sashasmith.link",type:"Domain",status:"ARCHIVED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Deleted from CF zone 2026-02-06",repo:"N/A",cloud:"(formerly Cloudflare)",domain:"sashasmith.link",db:"N/A",ai:"—",auth:"N/A",sec:"Low",rev:"—",strat:"—",notes:"Confirmed deleted after nameservers never pointed to CF. Verify no legacy links."},
+ {id:55,name:"Anthropic Claude Platform",type:"AI Provider",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith (Individual Org)",runtime:"Messages/Streaming API, Extended Thinking 8,192 tok",repo:"used across HIKARU-AI, terminal, aeon, kali-gpt",cloud:"Anthropic",domain:"api.anthropic.com",db:"N/A",ai:"claude-4-5-sonnet-2026",auth:"Scoped expiring keys (4 expired Nov 13–29, 2026)",sec:"Medium",rev:"—",strat:"Critical",notes:"'The Cognitive Core' of v4.0. Receipt #2286-0822-1058 (2026-11-22). Verify active rotated key is deployed to secrets."},
+ {id:56,name:"Google Gemini / AI Studio",type:"AI Provider",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"@google/genai SDK · Gemini 3 Flash / Guardian Strategist",repo:"HIKARU-AI, Matrix, AIT-PROfessor, LEX-AI, Guardian",cloud:"Google Cloud (hikaru-ai-v4-0)",domain:"generativelanguage.googleapis.com",db:"N/A",ai:"Gemini 3 / 4",auth:"GEMINI_API_KEY migrating to server-side proxies",sec:"High",rev:"High",strat:"Critical",notes:"Client-side key exposure was the #1 recurring vulnerability across 5 repos. Which project serves live traffic REQUIRES_VERIFICATION."},
+ {id:57,name:"OpenAI Platform (AIT org)",type:"AI Provider",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"OpenAI API + OAuth apps (OpenCode, Hermes, Vercel)",repo:"dev tooling",cloud:"OpenAI",domain:"api.openai.com",db:"N/A",ai:"OpenAI",auth:"copilot_api_key expires 2026-12-16 13:26 UTC",sec:"Medium",rev:"Low",strat:"Medium",notes:"Rotate copilot_api_key before Dec 16 if still needed."},
+ {id:58,name:"Perplexity Enterprise Pro / Sonar",type:"AI Provider",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith (AIT org)",runtime:"Sonar API (tier-routing) + Perplexity Computer agent",repo:"HIKARU-AI PR #12",cloud:"Perplexity",domain:"api.perplexity.ai",db:"N/A",ai:"Sonar",auth:"Sonar API key + 4 OAuth connectors (all expired Nov 2026)",sec:"High",rev:"Medium",strat:"High",notes:"Impacted by Pipedream breach (Dec 4–5, 2026) — rotate any static keys passed through Pipedream. hikaruforge.dev join request denied 2026-12-02."},
+ {id:59,name:"Secondary & creative AI providers (Mistral, Kimi, Firecrawl, ElevenLabs, Suno, Producer, MusicGen/YuE, Groq)",type:"AI Provider",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Cloud APIs + local GPU (MusicGen/YuE)",repo:"ONPU K2, kimi-moonshot, firecrawl-swift-sdk, groq-moa",cloud:"Multi-vendor + local GPU",domain:"api.mistral.ai, api.firecrawl.dev, suno.com, elevenlabs.io, producer.ai",db:"N/A",ai:"—",auth:"Provider keys; Mistral limits hardened 2026-11-15",sec:"Medium",rev:"High (audio)",strat:"High",notes:"Mistral free API ends 2027-01-01, prepaid transition 2027-01-04. Suno (43.05 PLN) & ElevenLabs (~31.41 PLN) failed card charges."},
+ {id:60,name:"HIKARU v5.0 System Prompt + Kaizen/SoundBlueprint/ARCHON",type:"Prompt System",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Model-agnostic prompt spec (v5.0 → Gemini 3; Kaizen → Producer AI/ONPU)",repo:"Archived in Gmail + Obsidian Vault 09-HIKARU_AI",cloud:"Portable",domain:"N/A",db:"N/A",ai:"Gemini 3 · Claude 4.5 · OpenAI · Kimi",auth:"Identity Verification + Sanctuary RBAC spec",sec:"Medium",rev:"High",strat:"Critical",notes:"Core IP: 8-module cognitive architecture, 4-step code verification, SoundBlueprint 38.9 Hz. 125 KB prompt verified 2026-11-24."},
+ {id:61,name:"Model Alias Registry + Stainless OpenAPI 3.1 SDK spine",type:"Model Registry",status:"SUPPORTED",conf:"HIGH_CONFIDENCE",owner:"Sasha Smith",runtime:"Build-time Stainless generator + file-backed registries",repo:"HIKARU-AI PRs #4/#5/#14/#29 · Matrix · ONPU checksums",cloud:"GitHub Actions / Stainless Cloud",domain:"N/A",db:"File-backed (openapi.yaml, model_checksums.json)",ai:"Anthropic · Gemini · YuE · MusicGen",auth:"OIDC trusted publishing planned; uploads gated (PRs #29/#31)",sec:"Medium",rev:"Medium",strat:"High",notes:"Typed commercial SDK path for the paid API. Auto-uploads blocked pending contract reconciliation."},
+ {id:62,name:"GitHub Control Plane (@sashasmith-syber + SmithSolution)",type:"Control Plane",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"Source control, PR/issue governance, agentic coding",repo:"25+ repositories",cloud:"GitHub",domain:"github.com/sashasmith-syber · github.com/SmithSolution",db:"Git",ai:"Copilot agent, Codex, Cursor Bugbot, Devin, Greptile, Aikido Autofix",auth:"Classic PAT 'not-on' (broad scopes, 2026-12-09) + OAuth apps (Rork, miyo, obsidian-copilot)",sec:"Critical",rev:"—",strat:"Critical",notes:"SmithSolution Enterprise trial expired 2026-12-09 (GHAS features lost). Replace broad PAT with fine-grained tokens."},
+ {id:63,name:"GitHub Actions CI/CD fleet",type:"CI/CD",status:"CORE",conf:"VERIFIED",owner:"Sasha Smith",runtime:"GitHub-hosted runners (Node 18/20/22, Python 3.10/3.11)",repo:"all active repos",cloud:"GitHub Actions",domain:"N/A",db:"N/A",ai:"agentic-autofix, Copilot SWE",auth:"GITHUB_TOKEN (least-privilege + SHA pinning in progress)",sec:"High",rev:"—",strat:"High",notes:"Widespread daily failures = alert fatigue masking real regressions. Disable broken crons on experimental repos first."},
+ {id:64,name:"Ops control plane (Linear, Notion, Slack, Google Workspace, Atlassian, Reclaim, Obsidian)",type:"Control Plane",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"SaaS collaboration & agent delegation",repo:"linked via linear-code[bot]",cloud:"Multi-SaaS",domain:"linear.app/hikaru-ai · hikarusound.slack.com · hikaruforge.dev",db:"Notion KB + Obsidian vault",ai:"Cursor / Devin / Notion AI in Linear",auth:"Google OAuth / SSO",sec:"Medium",rev:"—",strat:"High",notes:"Billing cliffs mid-Dec: Slack Pro failed 2x (25 days left), Notion charge ~Dec 17/18, Workspace trial conversion. Broad agent OAuth on Linear."},
+ {id:65,name:"AppSec scanners (Aikido, Codacy, TruffleHog, Gitleaks, CodeQL, Bugbot)",type:"Security Layer",status:"SUPPORTED",conf:"VERIFIED",owner:"Sasha Smith",runtime:"SaaS + CI SAST/SCA/secret scanning",repo:"across both GitHub accounts",cloud:"Aikido / Codacy / GitHub / Cursor",domain:"app.aikido.dev",db:"N/A",ai:"Aikido Autofix AI · Bugbot",auth:"GitHub App OAuth",sec:"Critical",rev:"—",strat:"High",notes:"Highest-signal: Aikido (35 open account-wide, 28 in HIKARU_AI_Local.) + Bugbot (Stripe payouts flaw). Codacy failing across Guardian dupes."},
+ {id:66,name:"Guardian Core (Kyber1024 PQC, Constitutional AI, PrivacyManager, SonicGuardrail)",type:"Security Layer",status:"CORE",conf:"HIGH_CONFIDENCE",owner:"Sasha Smith",runtime:"In-app Python/TS security modules (multi-runtime)",repo:"HIKARU-AI · Matrix · ONPU K2 · PROTOS-1 spec",cloud:"Local + Vercel + CF + Supabase",domain:"N/A",db:"SQLite (security.db) + Supabase security tables",ai:"Constitutional AI scoring on Claude/Gemini",auth:"Dual JWT+API key, IP circuit breaker, RBAC",sec:"Critical",rev:"High",strat:"Critical",notes:"'Capability with Control' brand layer. Ensure fail-closed everywhere (PR #13 fail-open). Live AWS KMS backing for Kyber1024 REQUIRES_VERIFICATION."},
+];
+
+const TODO = [
+ {p:"P0",t:"Complete Cloudflare incident response (Pipedream breach)",b:"Password reset + log audit after 4 API tokens were revoked by Cloudflare Trust & Safety (2026-12-08). A reused, compromised password was flagged the same day.",due:"Immediately"},
+ {p:"P0",t:"Rotate static keys ever passed through Pipedream / Perplexity connectors",b:"Perplexity disabled Pipedream-powered connectors after the Dec 4–5 breach. Rotate Supabase, Anthropic, OpenAI and GitHub keys that transited Pipedream.",due:"Immediately"},
+ {p:"P0",t:"Lock down sashasmith-syber@hikaruforge.dev (Google Workspace super admin)",b:"11+ 'account recovered successfully' events Dec 7–10, 2026. Audit Workspace sessions + Admin Console + GCP IAM changes; enforce hardware-key / passkey MFA.",due:"Immediately"},
+ {p:"P0",t:"Replace broad classic GitHub PAT 'not-on' with fine-grained tokens",b:"Created 2026-12-09 with repo, workflow, write:packages, read:org, read:audit_log, project, notifications scopes. Revoke and re-issue scoped, expiring tokens.",due:"This week"},
+ {p:"P0",t:"Fix Entra ID: 2nd Global Admin + restrict OAuth user consent",b:"Microsoft Security alerts (2026-12-12): Default Directory has a single Global Admin and allows user consent to unreliable apps (Dropbox, Suno, Slack, Notion, LinkedIn…). SMS auth retires 2027-02-01.",due:"This week"},
+ {p:"P0",t:"Gate HIKARU_AI_Local. payment routes before any live Stripe key",b:"Unauthenticated POST /api/payouts can drain Stripe funds; /api/webhooks/simulate mutates production orders. Enforce HIKARU_OPERATOR_TOKEN, move webhook idempotency to Supabase, then burn down the 28 open Aikido issues (3 critical, 2 exposed secrets).",due:"Before Stripe go-live"},
+ {p:"P0",t:"hikaru-terminal: merge has_role RLS fix + rotate leaked Supabase key",b:"PR #8: public.has_role callable by PUBLIC (role enumeration bypassing RLS); .env with VITE_SUPABASE_PUBLISHABLE_KEY in git history. Verify merge and key rotation.",due:"This week"},
+ {p:"P0",t:"Verify/kill dormant Vercel AI Gateway key (brandenburg809-5887)",b:"Dormant 6+ months, then fired a usage alert on 2026-11-20. Revoke if not yours/needed.",due:"This week"},
+ {p:"P1",t:"Renew spideragent-ssmith.org or tear down its bindings",b:"Auto-renewal failed Dec 7 & Dec 12; expires 2027-01-06. Still bound to Vercel project hikaru-ai-v3-6-protos-1 (flagged misconfigured) — a domain-takeover vector if it lapses.",due:"Before 2027-01-06"},
+ {p:"P1",t:"Decide on Firebase Cloud SQL hikaru-ai-7d31e-instance",b:"90-day trial converts to paid Blaze billing after 2027-01-31. Resize or decommission.",due:"Before 2027-01-31"},
+ {p:"P1",t:"Mistral transition: prepaid credits from 2027-01-04",b:"Free API access ends 2027-01-01; PAYG becomes prepaid credits 2027-01-04. Verify no dependent service breaks.",due:"Before 2027-01-01"},
+ {p:"P1",t:"Supabase unpause-or-kill decisions",b:"llwltpotpsxfdpbokvda (v5.0) deadline ~2027-02-25; dxtzebgibxrzyuvvimrn (security-monitor DB) ~2027-01-19. Unpause what you keep; consolidation otherwise.",due:"Before deadlines"},
+ {p:"P1",t:"Resolve SaaS billing cliffs (Slack, Notion, Workspace, Suno, ElevenLabs)",b:"Slack Pro (HIKARU Sound) renewal failed twice; Notion charges ~Dec 17/18; Google Workspace trial conversion; Suno/ElevenLabs repeated card failures (43.05 / 31.41 PLN) — cancel or fix payment method.",due:"Mid-December 2026"},
+ {p:"P1",t:"Fix MPC-ATLAS-AI critical Vite CVE",b:"Aikido flagged a new critical open-source Vite vulnerability (2026-11-19).",due:"This week"},
+ {p:"P1",t:"Set GCP Essential Contacts on hikaru-ai-v4-0",b:"Google flagged required Essential Contacts update (2026-12-08) on the Blaze project.",due:"This week"},
+ {p:"P1",t:"Clear the $25 overdue Supabase invoice (OGJAMV-00007)",b:"vercel_icfg org downgraded and paused since 2026-05-28 over the unpaid invoice.",due:"When touching Supabase"},
+ {p:"P2",t:"Finish HIKARU-AI consolidation",b:"Merge PR #31 branch consolidation; fix fail-open rate-limit handling (PR #13/#29) and the Cloudflare Worker hikaru-ai build (failing since 2026-11-21).",due:"Next sprint"},
+ {p:"P2",t:"Decommission SmithSolution duplicates",b:"3 Guardian-Gemini forks (incl. malformed URL-named repo), hikaru-ai-v36, HIKARU-AI-v3.6_PROTOS-1, hikaru-terminal fork, plus Vercel hikaru-ai-v3-6-protos-1 and CF hikaru-v36-preview.",due:"Next sprint"},
+ {p:"P2",t:"Delete dead Vercel projects + revoke dormant tokens",b:"black-sun-0-0-2-vsix, black-sun-0-0-2-vsix-n7pu, v0-stripe-edge-function — continuous failures since Oct 2025.",due:"Next sprint"},
+ {p:"P2",t:"Disable failing daily cron workflows (alert-fatigue burn-down)",b:"kali-gpt Security Hardening Pipeline (since Jul 2026), reimagined-parakeet daily cron, Hikaru_AI key-rotation-reminder.yml ('No jobs were run').",due:"Next sprint"},
+ {p:"P2",t:"Verify domain facts: ai-ssmith.com root, hikaru-terminal.dev, api.hikaru.ai",b:"Root ai-ssmith.com absent from renewal notices; hikaru-terminal.dev / api.hikaru.ai appear only in git config and specs — register or scrub to avoid external registration.",due:"Next sprint"},
+ {p:"P2",t:"Consolidate cloud orgs and Firebase projects",b:"3+ Supabase orgs; consider unifying hikaru-ai-7d31e and hikaru-ai-v4-0; audit AIT Probuilder + 'Firebase app' Blaze projects for stray resources.",due:"Next sprint"},
+ {p:"P2",t:"Verify which GCP project serves live Gemini traffic",b:"hikaru-ai-v4-0 Gemini key inactive 50+ days (auto-capped 407.80 PLN/mo). Confirm active key/project and that all client-side keys are gone.",due:"Next sprint"},
+ {p:"P2",t:"Restore/verify hikaru-security-monitor chain",b:"Its Supabase target (dxtzebgibxrzyuvvimrn) is paused and its /trigger uses SUPABASE_KEY as Bearer. Confirm the 5-min SOC loop is alive after the December credential revocations.",due:"Next sprint"},
+];
+
+const INCIDENTS = [
+ {sev:"CRITICAL",t:"Pipedream breach → Cloudflare credential revocation (Dec 5–8, 2026)",d:"Perplexity disabled Pipedream-powered connectors (Dec 5). Cloudflare permanently revoked 4 API tokens (2026-12-08 17:00 UTC), forced password reset, and flagged a compromised reused password (18:18 UTC). Verify reset completion, audit logs, rotate any non-CF keys that ever transited Pipedream."},
+ {sev:"CRITICAL",t:"Repeated Google account recoveries on hikaruforge.dev super admin (Dec 7–10, 2026)",d:"11 separate recovery-success alerts across four days plus a new Notion device login Dec 12. This identity owns the Blaze GCP project HIKARU-AI-v4-0. Audit sessions, enforce phishing-resistant MFA, verify no IAM/Admin changes."},
+ {sev:"CRITICAL",t:"Unauthenticated Stripe payouts + 28 open issues in HIKARU_AI_Local.",d:"Aikido (2026-12-07): 28 open issues (3 critical, 15 high, 2 exposed secrets). Bugbot (PR #3): POST /api/payouts lacked HIKARU_OPERATOR_TOKEN; /api/webhooks/simulate mutated production orders. Fix commits 0116564/52fa1eb — merge status REQUIRES_VERIFICATION."},
+ {sev:"HIGH",t:"SECURITY DEFINER role enumeration + tracked secret (hikaru-terminal)",d:"public.has_role(UUID, app_role) lacked REVOKE FROM PUBLIC (PR #8, 2026-03-16); .env with VITE_SUPABASE_PUBLISHABLE_KEY in git history. Merge/rotation REQUIRES_VERIFICATION."},
+ {sev:"HIGH",t:"Client-side AI keys & public confidential assets (HIKARU-AI / Matrix)",d:"Browser-bundled GEMINI_API_KEY (vite.config.ts), TruffleHog verified-secret scan failures (PRs #11/#15), confidential files under public/assets/aistudio/ (HIK-18), hardcoded admin email in Firestore rules, fail-open on rate-limit DB errors (PR #13)."},
+ {sev:"HIGH",t:"Over-privileged GitHub PAT & broad OAuth consent",d:"Classic PAT 'not-on' (2026-12-09) with repo/workflow/write:packages/read:audit_log scopes. Entra Default Directory: single Global Admin, user consent to untrusted apps allowed. Critical Vite CVE open on MPC-ATLAS-AI (Aikido, 2026-11-19)."},
+ {sev:"HIGH",t:"Domain expiration / dangling DNS (spideragent-ssmith.org)",d:"Renewal failed Dec 7 & Dec 12; expires 2027-01-06 while bound to Vercel hikaru-ai-v3-6-protos-1. Takeover vector if it lapses."}
+];
+const CONTROLS = [
+ "Edge zero-trust: hikaruai.cloudflareaccess.com OTP-gates all .workers.dev / .pages.dev previews.",
+ "Vercel account: 2FA + OS passkey enabled (2026-10-30).",
+ "ONPU K2 isolation: 600s process timeouts, 16GB RLIMIT_AS, HF_HUB_OFFLINE air-gap, upload magic-byte quarantine, SonicGuardrail, SQLite IP auto-block.",
+ "Provider key hygiene: Anthropic & OpenAI keys use explicit expiration windows rather than perpetual static lifetimes."
+];
+
+/* ---------- stats ---------- */
+const byStatus = {}; const byConf = {};
+ASSETS.forEach(a=>{byStatus[a.status]=(byStatus[a.status]||0)+1; byConf[a.conf]=(byConf[a.conf]||0)+1;});
+document.getElementById('stats').innerHTML =
+  `<div class="stat"><b>${ASSETS.length}</b><span>Assets</span></div>` +
+  Object.entries(byStatus).map(([k,v])=>`<div class="stat"><b style="color:var(--${k.toLowerCase()})">${v}</b><span>${k}</span></div>`).join('') +
+  `<div class="stat"><b style="color:var(--crit)">${INCIDENTS.filter(i=>i.sev==='CRITICAL').length}</b><span>Critical incidents</span></div>`;
+
+/* ---------- views ---------- */
+let view='atlas', q='', fStatus='ALL', fType='ALL', fConf='ALL';
+const TYPES=[...new Set(ASSETS.map(a=>a.type))].sort();
+const main=document.getElementById('main');
+
+function renderStatsBar(){
+  return `<div class="toolbar">
+    <input id="q" placeholder="Search assets…" value="${q}">
+    <select id="ft">${['ALL',...TYPES].map(t=>`<option ${t===fType?'selected':''}>${t}</option>`).join('')}</select>
+    <select id="fc">${['ALL','VERIFIED','HIGH_CONFIDENCE','INFERRED','UNKNOWN'].map(c=>`<option ${c===fConf?'selected':''}>${c}</option>`).join('')}</select>
+    <span style="color:var(--muted);font-size:12px">Filter by classification:</span>
+    ${['ALL','CORE','SUPPORTED','EXPERIMENTAL','ARCHIVED','UNKNOWN'].map(s=>`<span class="chip ${fStatus===s?'active':''}" data-s="${s}">${s}</span>`).join('')}
+  </div>`;
+}
+function filtered(){
+  const ql=q.toLowerCase();
+  return ASSETS.filter(a=>
+    (fStatus==='ALL'||a.status===fStatus)&&(fType==='ALL'||a.type===fType)&&(fConf==='ALL'||a.conf===fConf)&&
+    (!ql||JSON.stringify(a).toLowerCase().includes(ql)));
+}
+function renderAtlas(){
+  const list=filtered();
+  return renderStatsBar()+`<div class="count-note">Showing ${list.length} of ${ASSETS.length} assets · click a card for the full inventory record</div>`+
+    `<div class="grid">`+list.map(a=>`
+      <div class="card" data-id="${a.id}">
+        <div class="top"><h3>${a.name}</h3><span class="badge b-${a.status}">${a.status}</span></div>
+        <div class="sub">${a.type} · ${a.cloud}</div>
+        <div class="row">
+          <span class="badge b-${a.conf}">${a.conf}</span>
+          <span class="badge b-${a.sec}">SEC: ${a.sec}</span>
+        </div>
+      </div>`).join('')+`</div>`;
+}
+function renderArch(){
+  const L=(title,ids)=>`<div class="layer"><h4>${title}</h4>`+ids.map(id=>{const a=ASSETS.find(x=>x.id===id);
+    return `<button class="node" data-id="${a.id}"><span class="dot" style="background:var(--${a.status.toLowerCase()})"></span>${a.name}<small>${a.type} · ${a.status}</small></button>`;}).join('')+`</div>`;
+  return `<h2 style="font-size:16px;margin-bottom:14px">Current-state topology — click any node for its inventory record</h2>
+  <div class="arch">
+    ${L('Identity & Governance Control Plane',[50,62,64,60,61])}
+    ${L('Edge & Zero-Trust Perimeter (Cloudflare)',[24,31,25,26,27,28,29,30,51,52])}
+    ${L('Application Surfaces (Vercel / Firebase)',[1,2,3,5,6,32,33,34,35,36,37,43])}
+    ${L('Creative & Local Swarm',[7,16,19,22,23,18,12])}
+    ${L('Verticals & Research',[4,8,9,10,11,13,14,15,17,20,21])}
+    ${L('Data, Persistence & Observability',[38,39,40,41,47,48,49,42,44,45,46])}
+    ${L('External AI Providers',[55,56,57,58,59])}
+    ${L('Security & CI/CD',[63,65,66,53,54])}
+  </div>`;
+}
+function renderSec(){
+  return `<h2 style="font-size:16px;margin-bottom:14px">Active findings (evidence-verified)</h2>`+
+    INCIDENTS.map(i=>`<div class="incident"><h3><span class="badge b-${i.sev==='CRITICAL'?'Critical':'High'}">${i.sev}</span> &nbsp;${i.t}</h3><p>${i.d}</p></div>`).join('')+
+    `<h2 style="font-size:16px;margin:22px 0 14px">Defensive controls verified in place</h2>`+
+    `<div class="controls-box"><h3>Confirmed working</h3>${CONTROLS.map(c=>`<p>— ${c}</p>`).join('')}</div>`;
+}
+const TKEY='hikaru-atlas-todo-v1';
+let done={}; try{done=JSON.parse(localStorage.getItem(TKEY)||'{}')}catch(e){}
+let fPrio='ALL';
+function saveDone(){ try{localStorage.setItem(TKEY,JSON.stringify(done))}catch(e){} }
+function renderTodo(){
+  const list=TODO.filter(t=>fPrio==='ALL'||t.p===fPrio);
+  const total=TODO.length, n=TODO.filter(t=>done[t.t]).length;
+  return `<div class="todo-head">
+      <h2 style="font-size:16px">Owner action list — ${n}/${total} complete</h2>
+      <div class="progress"><div style="width:${total?Math.round(n/total*100):0}%"></div></div>
+      <div>${['ALL','P0','P1','P2'].map(p=>`<span class="chip ${fPrio===p?'active':''}" data-p="${p}">${p}</span>`).join('')}</div>
+    </div>
+    <div class="warn-strip"><b>Owner context:</b> you hold full ADMIN access across Cloudflare, Vercel, Supabase, GCP/Firebase, Azure, GitHub, Google Workspace and all SaaS control planes. P0 items are active incident response; P1 have dated cliffs; P2 are consolidation.</div>`+
+    list.map(t=>`<div class="todo-item ${done[t.t]?'done':''}">
+      <input type="checkbox" data-t="${t.t}" ${done[t.t]?'checked':''}>
+      <div style="flex:1"><div class="t-title"><span class="prio p-${t.p}">${t.p}</span> ${t.t}</div>
+      <div class="t-body">${t.b}</div><div class="t-due">Due: ${t.due}</div></div>
+    </div>`).join('');
+}
+function render(){
+  main.innerHTML = view==='atlas'?renderAtlas():view==='arch'?renderArch():view==='sec'?renderSec():renderTodo();
+  const qi=document.getElementById('q');
+  if(qi){qi.oninput=e=>{q=e.target.value;const pos=qi.selectionStart;main.querySelector('#q').focus();
+    const nq=document.getElementById('q');nq.setSelectionRange(pos,pos);
+    const list=filtered();document.querySelector('.grid').innerHTML=list.map(a=>`
+      <div class="card" data-id="${a.id}"><div class="top"><h3>${a.name}</h3><span class="badge b-${a.status}">${a.status}</span></div>
+      <div class="sub">${a.type} · ${a.cloud}</div><div class="row"><span class="badge b-${a.conf}">${a.conf}</span>
+      <span class="badge b-${a.sec}">SEC: ${a.sec}</span></div></div>`).join('');
+    document.querySelector('.count-note').textContent=`Showing ${list.length} of ${ASSETS.length} assets · click a card for the full inventory record`;}};
+  const ft=document.getElementById('ft'),fc=document.getElementById('fc');
+  if(ft){ft.onchange=e=>{fType=e.target.value;render()};fc.onchange=e=>{fConf=e.target.value;render()}}
+  main.querySelectorAll('.chip[data-s]').forEach(c=>c.onclick=()=>{fStatus=c.dataset.s;render()});
+  main.querySelectorAll('.chip[data-p]').forEach(c=>c.onclick=()=>{fPrio=c.dataset.p;render()});
+  main.querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>openDetail(+el.dataset.id));
+  main.querySelectorAll('input[type=checkbox][data-t]').forEach(cb=>cb.onchange=()=>{
+    if(cb.checked)done[cb.dataset.t]=1;else delete done[cb.dataset.t];saveDone();renderTodo();
+    const head=document.querySelector('.todo-head'); if(head){/* rerendered above */}
+  });
+}
+/* ---------- detail ---------- */
+function openDetail(id){
+  const a=ASSETS.find(x=>x.id===id); if(!a)return;
+  const rows=[['Asset Name',a.name],['Asset Type',a.type],['Status',a.status],['Confidence',a.conf],['Owner',a.owner],
+    ['Runtime',a.runtime],['Repository',a.repo],['Cloud Provider',a.cloud],['Domain',a.domain],['Database',a.db],
+    ['AI Provider',a.ai],['Authentication',a.auth],['Security Impact',a.sec],['Revenue Potential',a.rev],
+    ['Strategic Value',a.strat],['Notes',a.notes]];
+  document.getElementById('detail').innerHTML=`<button class="close">×</button><h2>${a.name}</h2>
+    <div class="row"><span class="badge b-${a.status}">${a.status}</span><span class="badge b-${a.conf}">${a.conf}</span>
+    <span class="badge b-${a.sec}">Security: ${a.sec}</span><span class="badge b-${a.rev==='High'?'High':a.rev==='Medium'?'Medium':a.rev==='Low'?'Low':'None'}">Revenue: ${a.rev}</span></div>
+    <dl class="kv">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  document.getElementById('detail').style.display='block';
+  document.getElementById('overlay').style.display='block';
+  document.querySelector('#detail .close').onclick=closeDetail;
+}
+function closeDetail(){document.getElementById('detail').style.display='none';document.getElementById('overlay').style.display='none';}
+document.getElementById('overlay').onclick=closeDetail;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
+/* ---------- nav ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); view=b.dataset.view; render(); window.scrollTo(0,0);
+});
+render();
+</script>
+</body>
+</html>
